@@ -1,0 +1,923 @@
+==================================================
+FILE: Entities.kt
+==================================================
+package com.codedab.medsymptom.data.local.entity
+
+import com.codedab.medsymptom.domain.model.FrequencyUnit
+import com.codedab.medsymptom.domain.model.Medication
+import com.codedab.medsymptom.domain.model.Reminder
+import com.codedab.medsymptom.domain.model.ReminderType
+import com.codedab.medsymptom.domain.model.Severity
+import com.codedab.medsymptom.domain.model.Symptom
+import com.codedab.medsymptom.domain.model.VitalSign
+import com.codedab.medsymptom.domain.model.VitalType
+import kotlinx.datetime.toLocalDate
+import kotlinx.datetime.toLocalDateTime
+
+// ── SymptomEntity ────────────────────────────────────────────────────────────
+
+@Entity(tableName = "symptoms")
+data class SymptomEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val severityOrdinal: Int,
+    val notes: String,
+    val recordedAt: String, // ISO-8601 string — encrypted at DB level
+    val isSynced: Boolean = false,
+) {
+    fun toDomain() =
+        Symptom(
+            id = id,
+            name = name,
+            severity = Severity.values()[severityOrdinal],
+            notes = notes,
+            recordedAt = recordedAt.toLocalDateTime(),
+            isSynced = isSynced,
+        )
+}
+
+fun Symptom.toEntity() =
+    SymptomEntity(
+        id = id,
+        name = name,
+        severityOrdinal = severity.ordinal,
+        notes = notes,
+        recordedAt = recordedAt.toString(),
+        isSynced = isSynced,
+    )
+
+// ── MedicationEntity ─────────────────────────────────────────────────────────
+
+@Entity(tableName = "medications")
+data class MedicationEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val dosage: String,
+    val frequencyValue: Int,
+    val frequencyUnitOrdinal: Int,
+    val startDate: String,
+    val endDate: String?,
+    val notes: String,
+    val isSynced: Boolean = false,
+) {
+    fun toDomain() =
+        Medication(
+            id = id,
+            name = name,
+            dosage = dosage,
+            frequencyValue = frequencyValue,
+            frequencyUnit = FrequencyUnit.values()[frequencyUnitOrdinal],
+            startDate = startDate.toLocalDate(),
+            endDate = endDate?.toLocalDate(),
+            notes = notes,
+            isSynced = isSynced,
+        )
+}
+
+fun Medication.toEntity() =
+    MedicationEntity(
+        id = id,
+        name = name,
+        dosage = dosage,
+        frequencyValue = frequencyValue,
+        frequencyUnitOrdinal = frequencyUnit.ordinal,
+        startDate = startDate.toString(),
+        endDate = endDate?.toString(),
+        notes = notes,
+        isSynced = isSynced,
+    )
+
+// ── VitalSignEntity ──────────────────────────────────────────────────────────
+
+@Entity(tableName = "vital_signs")
+data class VitalSignEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val typeOrdinal: Int,
+    val value: String,
+    val recordedAt: String,
+    val notes: String,
+    val isSynced: Boolean = false,
+) {
+    fun toDomain() =
+        VitalSign(
+            id = id,
+            type = VitalType.values()[typeOrdinal],
+            value = value,
+            recordedAt = recordedAt.toLocalDateTime(),
+            notes = notes,
+            isSynced = isSynced,
+        )
+}
+
+fun VitalSign.toEntity() =
+    VitalSignEntity(
+        id = id,
+        typeOrdinal = type.ordinal,
+        value = value,
+        recordedAt = recordedAt.toString(),
+        notes = notes,
+        isSynced = isSynced,
+    )
+
+// ── ReminderEntity ───────────────────────────────────────────────────────────
+
+@Entity(tableName = "reminders")
+data class ReminderEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val typeOrdinal: Int,
+    val title: String,
+    val message: String,
+    val scheduledAt: String,
+    val isRecurring: Boolean,
+    val intervalHours: Int,
+    val isActive: Boolean,
+    val workManagerId: String,
+) {
+    fun toDomain() =
+        Reminder(
+            id = id,
+            type = ReminderType.values()[typeOrdinal],
+            title = title,
+            message = message,
+            scheduledAt = scheduledAt.toLocalDateTime(),
+            isRecurring = isRecurring,
+            intervalHours = intervalHours,
+            isActive = isActive,
+            workManagerId = workManagerId,
+        )
+}
+
+fun Reminder.toEntity() =
+    ReminderEntity(
+        id = id,
+        typeOrdinal = type.ordinal,
+        title = title,
+        message = message,
+        scheduledAt = scheduledAt.toString(),
+        isRecurring = isRecurring,
+        intervalHours = intervalHours,
+        isActive = isActive,
+        workManagerId = workManagerId,
+    )
+
+==================================================
+FILE: MainActivity.kt
+==================================================
+package com.codedab.medsymptom.ui
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.codedab.medsymptom.ui.screen.DashboardScreen
+import com.codedab.medsymptom.ui.screen.MedicationScreen
+import com.codedab.medsymptom.ui.screen.ReminderScreen
+import com.codedab.medsymptom.ui.screen.SymptomScreen
+import com.codedab.medsymptom.ui.screen.VitalScreen
+import com.codedab.medsymptom.ui.theme.MedSymptomTheme
+import dagger.hilt.android.AndroidEntryPoint
+
+sealed class Screen(val route: String, val label: String, val icon: ImageVector) {
+    object Dashboard : Screen("dashboard", "Dashboard", Icons.Default.Home)
+
+    object Symptoms : Screen("symptoms", "Symptoms", Icons.Default.MonitorHeart)
+
+    object Medications : Screen("medications", "Medications", Icons.Default.Medication)
+
+    object Vitals : Screen("vitals", "Vitals", Icons.Default.Favorite)
+
+    object Reminders : Screen("reminders", "Reminders", Icons.Default.Alarm)
+}
+
+@AndroidEntryPoint
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MedSymptomTheme {
+                medTrackerApp()
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun medTrackerApp() {
+    val navController = rememberNavController()
+    val screens =
+        listOf(
+            Screen.Dashboard,
+            Screen.Symptoms,
+            Screen.Medications,
+            Screen.Vitals,
+            Screen.Reminders,
+        )
+
+    Scaffold(
+        bottomBar = { bottomNavBar(navController, screens) },
+    ) { padding ->
+        NavHost(
+            navController = navController,
+            startDestination = Screen.Dashboard.route,
+            modifier = Modifier.padding(padding),
+        ) {
+            composable(Screen.Dashboard.route) { DashboardScreen() }
+            composable(Screen.Symptoms.route) { SymptomScreen() }
+            composable(Screen.Medications.route) { MedicationScreen() }
+            composable(Screen.Vitals.route) { VitalScreen() }
+            composable(Screen.Reminders.route) { ReminderScreen() }
+        }
+    }
+}
+
+@Composable
+fun BottomNavBar(
+    navController: NavController,
+    screens: List<Screen>,
+) {
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+
+    NavigationBar {
+        screens.forEach { screen ->
+            NavigationBarItem(
+                icon = { Icon(screen.icon, contentDescription = screen.label) },
+                label = { Text(screen.label) },
+                selected = currentRoute == screen.route,
+                onClick = {
+                    navController.navigate(screen.route) {
+                        popUpTo(navController.graph.startDestinationId) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+            )
+        }
+    }
+}
+
+==================================================
+FILE: Screens.kt
+==================================================
+package com.codedab.medsymptom.ui.screen
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.codedab.medsymptom.domain.model.FrequencyUnit
+import com.codedab.medsymptom.domain.model.Severity
+import com.codedab.medsymptom.domain.model.Symptom
+import com.codedab.medsymptom.domain.model.VitalSign
+import com.codedab.medsymptom.domain.model.VitalType
+import com.codedab.medsymptom.ui.DashboardViewModel
+import com.codedab.medsymptom.ui.MedicationViewModel
+import com.codedab.medsymptom.ui.SymptomViewModel
+import com.codedab.medsymptom.ui.VitalViewModel
+
+// ── DashboardScreen ───────────────────────────────────────────────────────────
+
+@Composable
+fun DashboardScreen(vm: DashboardViewModel = hiltViewModel()) {
+    val state by vm.uiState.collectAsState()
+
+    if (state.isLoading) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Text(
+                "Health Dashboard",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SummaryCard(
+                    "Symptoms",
+                    state.symptomCount.toString(),
+                    Icons.Default.MonitorHeart,
+                    Modifier.weight(1f),
+                )
+                SummaryCard(
+                    "Medications",
+                    state.medicationCount.toString(),
+                    Icons.Default.Medication,
+                    Modifier.weight(1f),
+                )
+                SummaryCard(
+                    "Reminders",
+                    state.activeReminders.size.toString(),
+                    Icons.Default.Alarm,
+                    Modifier.weight(1f),
+                )
+            }
+        }
+        if (state.recentSymptoms.isNotEmpty()) {
+            item { SectionHeader("Recent Symptoms") }
+            items(state.recentSymptoms) { symptom ->
+                SymptomListItem(symptom = symptom, onDelete = {})
+            }
+        }
+        if (state.recentVitals.isNotEmpty()) {
+            item { SectionHeader("Recent Vitals") }
+            items(state.recentVitals) { vital ->
+                VitalListItem(vital = vital, onDelete = {})
+            }
+        }
+    }
+}
+
+@Composable
+fun SummaryCard(
+    label: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+) {
+    Card(modifier) {
+        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(4.dp))
+            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(label, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+fun SectionHeader(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(vertical = 4.dp),
+    )
+}
+
+// ── SymptomScreen ─────────────────────────────────────────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SymptomScreen(vm: SymptomViewModel = hiltViewModel()) {
+    val state by vm.uiState.collectAsState()
+    var showDialog by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = { TopAppBar(title = { Text("Symptoms") }) },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showDialog = true }) {
+                Icon(Icons.Default.Add, "Add Symptom")
+            }
+        },
+    ) { padding ->
+        if (state.isLoading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else if (state.symptoms.isEmpty()) {
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Text("No symptoms recorded yet. Tap + to add one.")
+            }
+        } else {
+            LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+                items(state.symptoms, key = { it.id }) { symptom ->
+                    SymptomListItem(symptom = symptom, onDelete = { vm.deleteSymptom(symptom) })
+                    HorizontalDivider()
+                }
+            }
+        }
+    }
+
+    if (showDialog) {
+        AddSymptomDialog(
+            onDismiss = { showDialog = false },
+            onAdd = { name, severity, notes ->
+                vm.addSymptom(name, severity, notes)
+                showDialog = false
+            },
+        )
+    }
+}
+
+@Composable
+fun SymptomListItem(
+    symptom: Symptom,
+    onDelete: () -> Unit,
+) {
+    ListItem(
+        headlineContent = { Text(symptom.name) },
+        supportingContent = {
+            Text("${symptom.severity.label} • ${symptom.recordedAt.date}")
+        },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SeverityChip(symptom.severity)
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Default.Delete, "Delete", tint = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+    )
+}
+
+@Composable
+fun SeverityChip(severity: Severity) {
+    val color =
+        when (severity) {
+            Severity.MILD -> MaterialTheme.colorScheme.tertiary
+            Severity.MODERATE -> MaterialTheme.colorScheme.secondary
+            Severity.SEVERE -> MaterialTheme.colorScheme.error
+            Severity.CRITICAL -> MaterialTheme.colorScheme.error
+        }
+    AssistChip(
+        onClick = {},
+        label = { Text(severity.label, style = MaterialTheme.typography.labelSmall) },
+        colors = AssistChipDefaults.assistChipColors(containerColor = color.copy(alpha = 0.15f)),
+    )
+}
+
+@Composable
+fun AddSymptomDialog(
+    onDismiss: () -> Unit,
+    onAdd: (String, Severity, String) -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    var severity by remember { mutableStateOf(Severity.MILD) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Log Symptom") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Symptom name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text("Notes (optional)") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text("Severity", style = MaterialTheme.typography.labelMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Severity.values().forEach { s ->
+                        FilterChip(
+                            selected = severity == s,
+                            onClick = { severity = s },
+                            label = { Text(s.label, style = MaterialTheme.typography.labelSmall) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { if (name.isNotBlank()) onAdd(name, severity, notes) }) {
+                Text("Save")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+// ── MedicationScreen ──────────────────────────────────────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MedicationScreen(vm: MedicationViewModel = hiltViewModel()) {
+    val state by vm.uiState.collectAsState()
+    var showDialog by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = { TopAppBar(title = { Text("Medications") }) },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showDialog = true }) {
+                Icon(Icons.Default.Add, "Add Medication")
+            }
+        },
+    ) { padding ->
+        if (state.medications.isEmpty()) {
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Text("No medications added yet.")
+            }
+        } else {
+            LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+                items(state.medications, key = { it.id }) { med ->
+                    ListItem(
+                        headlineContent = { Text(med.name) },
+                        supportingContent = { Text("${med.dosage} every ${med.frequencyValue} ${med.frequencyUnit.name.lowercase()}") },
+                        trailingContent = {
+                            IconButton(onClick = { vm.deleteMedication(med) }) {
+                                Icon(Icons.Default.Delete, "Delete", tint = MaterialTheme.colorScheme.error)
+                            }
+                        },
+                    )
+                    HorizontalDivider()
+                }
+            }
+        }
+    }
+
+    if (showDialog) {
+        AddMedicationDialog(
+            onDismiss = { showDialog = false },
+            onAdd = { name, dosage, freqVal, freqUnit, notes ->
+                vm.addMedication(name, dosage, freqVal, freqUnit, notes)
+                showDialog = false
+            },
+        )
+    }
+}
+
+@Composable
+fun AddMedicationDialog(
+    onDismiss: () -> Unit,
+    onAdd: (String, String, Int, FrequencyUnit, String) -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    var dosage by remember { mutableStateOf("") }
+    var freqValue by remember { mutableStateOf("8") }
+    var freqUnit by remember { mutableStateOf(FrequencyUnit.HOURS) }
+    var notes by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add Medication") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Medication name") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = dosage,
+                    onValueChange = { dosage = it },
+                    label = { Text("Dosage (e.g. 500mg)") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = freqValue,
+                        onValueChange = { freqValue = it },
+                        label = { Text("Every") },
+                        modifier = Modifier.weight(1f),
+                    )
+                    Column(Modifier.weight(1f)) {
+                        FrequencyUnit.values().forEach { u ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = freqUnit == u, onClick = { freqUnit = u })
+                                Text(u.name.lowercase().replaceFirstChar { it.uppercase() })
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text("Notes") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (name.isNotBlank() && dosage.isNotBlank()) {
+                    onAdd(name, dosage, freqValue.toIntOrNull() ?: 8, freqUnit, notes)
+                }
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+// ── VitalScreen ───────────────────────────────────────────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun VitalScreen(vm: VitalViewModel = hiltViewModel()) {
+    val state by vm.uiState.collectAsState()
+    var showDialog by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = { TopAppBar(title = { Text("Vital Signs") }) },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showDialog = true }) {
+                Icon(Icons.Default.Add, "Add Vital")
+            }
+        },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+            items(state.vitals, key = { it.id }) { vital ->
+                VitalListItem(vital = vital, onDelete = { vm.deleteVital(vital) })
+                HorizontalDivider()
+            }
+        }
+    }
+
+    if (showDialog) {
+        AddVitalDialog(
+            onDismiss = { showDialog = false },
+            onAdd = { type, value, notes ->
+                vm.addVital(type, value, notes)
+                showDialog = false
+            },
+        )
+    }
+}
+
+@Composable
+fun VitalListItem(
+    vital: VitalSign,
+    onDelete: () -> Unit,
+) {
+    ListItem(
+        headlineContent = { Text(vital.type.displayName) },
+        supportingContent = { Text("${vital.value} ${vital.type.unit} • ${vital.recordedAt.date}") },
+        trailingContent = {
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Default.Delete, "Delete", tint = MaterialTheme.colorScheme.error)
+            }
+        },
+    )
+}
+
+@Composable
+fun AddVitalDialog(
+    onDismiss: () -> Unit,
+    onAdd: (VitalType, String, String) -> Unit,
+) {
+    var selectedType by remember { mutableStateOf(VitalType.HEART_RATE) }
+    var value by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Record Vital Sign") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+                    OutlinedTextField(
+                        value = selectedType.displayName,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Type") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                        modifier = Modifier.fillMaxWidth().menuAnchor(),
+                    )
+                    ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        VitalType.values().forEach { type ->
+                            DropdownMenuItem(
+                                text = { Text(type.displayName) },
+                                onClick = {
+                                    selectedType = type
+                                    expanded = false
+                                },
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    label = { Text("Value (${selectedType.unit})") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text("Notes") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { if (value.isNotBlank()) onAdd(selectedType, value, notes) }) {
+                Text("Save")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+// ── ReminderScreen ────────────────────────────────────────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReminderScreen() {
+    Scaffold(topBar = { TopAppBar(title = { Text("Reminders") }) }) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(
+                    Icons.Default.Alarm,
+                    contentDescription = null,
+                    modifier = Modifier.size(64.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text("Reminders are scheduled via WorkManager", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "They fire even when the app is closed.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+==================================================
+FILE: Daos.kt
+==================================================
+package com.codedab.medsymptom.data.local.dao
+
+import androidx.room.*
+import com.codedab.medsymptom.data.local.entity.*
+import kotlinx.coroutines.flow.Flow
+
+// ── SymptomDao ───────────────────────────────────────────────────────────────
+
+@Dao
+interface SymptomDao {
+    @Query("SELECT * FROM symptoms ORDER BY recordedAt DESC")
+    fun getAllSymptoms(): Flow<List<SymptomEntity>>
+
+    @Query("SELECT * FROM symptoms WHERE id = :id")
+    suspend fun getSymptomById(id: Long): SymptomEntity?
+
+    @Query("SELECT * FROM symptoms WHERE isSynced = 0")
+    suspend fun getUnsyncedSymptoms(): List<SymptomEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSymptom(symptom: SymptomEntity): Long
+
+    @Update
+    suspend fun updateSymptom(symptom: SymptomEntity)
+
+    @Delete
+    suspend fun deleteSymptom(symptom: SymptomEntity)
+
+    @Query("UPDATE symptoms SET isSynced = 1 WHERE id = :id")
+    suspend fun markSynced(id: Long)
+
+    @Query("SELECT COUNT(*) FROM symptoms")
+    suspend fun getCount(): Int
+}
+
+// ── MedicationDao ────────────────────────────────────────────────────────────
+
+@Dao
+interface MedicationDao {
+    @Query("SELECT * FROM medications ORDER BY name ASC")
+    fun getAllMedications(): Flow<List<MedicationEntity>>
+
+    @Query("SELECT * FROM medications WHERE isSynced = 0")
+    suspend fun getUnsyncedMedications(): List<MedicationEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMedication(medication: MedicationEntity): Long
+
+    @Update
+    suspend fun updateMedication(medication: MedicationEntity)
+
+    @Delete
+    suspend fun deleteMedication(medication: MedicationEntity)
+
+    @Query("UPDATE medications SET isSynced = 1 WHERE id = :id")
+    suspend fun markSynced(id: Long)
+}
+
+// ── VitalSignDao ─────────────────────────────────────────────────────────────
+
+@Dao
+interface VitalSignDao {
+    @Query("SELECT * FROM vital_signs ORDER BY recordedAt DESC")
+    fun getAllVitalSigns(): Flow<List<VitalSignEntity>>
+
+    @Query("SELECT * FROM vital_signs WHERE typeOrdinal = :typeOrdinal ORDER BY recordedAt DESC LIMIT :limit")
+    fun getVitalsByType(
+        typeOrdinal: Int,
+        limit: Int = 30,
+    ): Flow<List<VitalSignEntity>>
+
+    @Query("SELECT * FROM vital_signs WHERE isSynced = 0")
+    suspend fun getUnsyncedVitals(): List<VitalSignEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertVitalSign(vitalSign: VitalSignEntity): Long
+
+    @Update
+    suspend fun updateVitalSign(vitalSign: VitalSignEntity)
+
+    @Delete
+    suspend fun deleteVitalSign(vitalSign: VitalSignEntity)
+
+    @Query("UPDATE vital_signs SET isSynced = 1 WHERE id = :id")
+    suspend fun markSynced(id: Long)
+}
+
+// ── ReminderDao ───────────────────────────────────────────────────────────────
+
+@Dao
+interface ReminderDao {
+    @Query("SELECT * FROM reminders WHERE isActive = 1 ORDER BY scheduledAt ASC")
+    fun getActiveReminders(): Flow<List<ReminderEntity>>
+
+    @Query("SELECT * FROM reminders ORDER BY scheduledAt ASC")
+    fun getAllReminders(): Flow<List<ReminderEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertReminder(reminder: ReminderEntity): Long
+
+    @Update
+    suspend fun updateReminder(reminder: ReminderEntity)
+
+    @Delete
+    suspend fun deleteReminder(reminder: ReminderEntity)
+
+    @Query("UPDATE reminders SET isActive = 0 WHERE id = :id")
+    suspend fun deactivateReminder(id: Long)
+}
+

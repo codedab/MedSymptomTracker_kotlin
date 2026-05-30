@@ -1,10 +1,13 @@
 package com.codedab.medsymptom.data.local.entity
 
-import androidx.room.Entity
-import androidx.room.PrimaryKey
-import com.codedab.medsymptom.domain.model.*
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
+import com.codedab.medsymptom.domain.model.FrequencyUnit
+import com.codedab.medsymptom.domain.model.Medication
+import com.codedab.medsymptom.domain.model.Reminder
+import com.codedab.medsymptom.domain.model.ReminderType
+import com.codedab.medsymptom.domain.model.Severity
+import com.codedab.medsymptom.domain.model.Symptom
+import com.codedab.medsymptom.domain.model.VitalSign
+import com.codedab.medsymptom.domain.model.VitalType
 import kotlinx.datetime.toLocalDate
 import kotlinx.datetime.toLocalDateTime
 
@@ -16,27 +19,29 @@ data class SymptomEntity(
     val name: String,
     val severityOrdinal: Int,
     val notes: String,
-    val recordedAt: String,   // ISO-8601 string — encrypted at DB level
-    val isSynced: Boolean = false
+    val recordedAt: String,
+    val isSynced: Boolean = false,
 ) {
-    fun toDomain() = Symptom(
-        id = id,
-        name = name,
-        severity = Severity.values()[severityOrdinal],
-        notes = notes,
-        recordedAt = recordedAt.toLocalDateTime(),
-        isSynced = isSynced
-    )
+    fun toDomain() =
+        Symptom(
+            id = id,
+            name = name,
+            severity = Severity.values()[severityOrdinal],
+            notes = notes,
+            recordedAt = recordedAt.toLocalDateTime(),
+            isSynced = isSynced,
+        )
 }
 
-fun Symptom.toEntity() = SymptomEntity(
-    id = id,
-    name = name,
-    severityOrdinal = severity.ordinal,
-    notes = notes,
-    recordedAt = recordedAt.toString(),
-    isSynced = isSynced
-)
+fun Symptom.toEntity() =
+    SymptomEntity(
+        id = id,
+        name = name,
+        severityOrdinal = severity.ordinal,
+        notes = notes,
+        recordedAt = recordedAt.toString(),
+        isSynced = isSynced,
+    )
 
 // ── MedicationEntity ─────────────────────────────────────────────────────────
 
@@ -50,32 +55,34 @@ data class MedicationEntity(
     val startDate: String,
     val endDate: String?,
     val notes: String,
-    val isSynced: Boolean = false
+    val isSynced: Boolean = false,
 ) {
-    fun toDomain() = Medication(
+    fun toDomain() =
+        Medication(
+            id = id,
+            name = name,
+            dosage = dosage,
+            frequencyValue = frequencyValue,
+            frequencyUnit = FrequencyUnit.values()[frequencyUnitOrdinal],
+            startDate = startDate.toLocalDate(),
+            endDate = endDate?.toLocalDate(),
+            notes = notes,
+            isSynced = isSynced,
+        )
+}
+
+fun Medication.toEntity() =
+    MedicationEntity(
         id = id,
         name = name,
         dosage = dosage,
         frequencyValue = frequencyValue,
-        frequencyUnit = FrequencyUnit.values()[frequencyUnitOrdinal],
-        startDate = startDate.toLocalDate(),
-        endDate = endDate?.toLocalDate(),
+        frequencyUnitOrdinal = frequencyUnit.ordinal,
+        startDate = startDate.toString(),
+        endDate = endDate?.toString(),
         notes = notes,
-        isSynced = isSynced
+        isSynced = isSynced,
     )
-}
-
-fun Medication.toEntity() = MedicationEntity(
-    id = id,
-    name = name,
-    dosage = dosage,
-    frequencyValue = frequencyValue,
-    frequencyUnitOrdinal = frequencyUnit.ordinal,
-    startDate = startDate.toString(),
-    endDate = endDate?.toString(),
-    notes = notes,
-    isSynced = isSynced
-)
 
 // ── VitalSignEntity ──────────────────────────────────────────────────────────
 
@@ -86,26 +93,28 @@ data class VitalSignEntity(
     val value: String,
     val recordedAt: String,
     val notes: String,
-    val isSynced: Boolean = false
+    val isSynced: Boolean = false,
 ) {
-    fun toDomain() = VitalSign(
-        id = id,
-        type = VitalType.values()[typeOrdinal],
-        value = value,
-        recordedAt = recordedAt.toLocalDateTime(),
-        notes = notes,
-        isSynced = isSynced
-    )
+    fun toDomain() =
+        VitalSign(
+            id = id,
+            type = VitalType.values()[typeOrdinal],
+            value = value,
+            recordedAt = recordedAt.toLocalDateTime(),
+            notes = notes,
+            isSynced = isSynced,
+        )
 }
 
-fun VitalSign.toEntity() = VitalSignEntity(
-    id = id,
-    typeOrdinal = type.ordinal,
-    value = value,
-    recordedAt = recordedAt.toString(),
-    notes = notes,
-    isSynced = isSynced
-)
+fun VitalSign.toEntity() =
+    VitalSignEntity(
+        id = id,
+        typeOrdinal = type.ordinal,
+        value = value,
+        recordedAt = recordedAt.toString(),
+        notes = notes,
+        isSynced = isSynced,
+    )
 
 // ── ReminderEntity ───────────────────────────────────────────────────────────
 
@@ -119,29 +128,31 @@ data class ReminderEntity(
     val isRecurring: Boolean,
     val intervalHours: Int,
     val isActive: Boolean,
-    val workManagerId: String
+    val workManagerId: String,
 ) {
-    fun toDomain() = Reminder(
+    fun toDomain() =
+        Reminder(
+            id = id,
+            type = ReminderType.values()[typeOrdinal],
+            title = title,
+            message = message,
+            scheduledAt = scheduledAt.toLocalDateTime(),
+            isRecurring = isRecurring,
+            intervalHours = intervalHours,
+            isActive = isActive,
+            workManagerId = workManagerId,
+        )
+}
+
+fun Reminder.toEntity() =
+    ReminderEntity(
         id = id,
-        type = ReminderType.values()[typeOrdinal],
+        typeOrdinal = type.ordinal,
         title = title,
         message = message,
-        scheduledAt = scheduledAt.toLocalDateTime(),
+        scheduledAt = scheduledAt.toString(),
         isRecurring = isRecurring,
         intervalHours = intervalHours,
         isActive = isActive,
-        workManagerId = workManagerId
+        workManagerId = workManagerId,
     )
-}
-
-fun Reminder.toEntity() = ReminderEntity(
-    id = id,
-    typeOrdinal = type.ordinal,
-    title = title,
-    message = message,
-    scheduledAt = scheduledAt.toString(),
-    isRecurring = isRecurring,
-    intervalHours = intervalHours,
-    isActive = isActive,
-    workManagerId = workManagerId
-)

@@ -1,7 +1,15 @@
 package com.codedab.medsymptom.data.local.dao
 
-import androidx.room.*
-import com.codedab.medsymptom.data.local.entity.*
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import com.codedab.medsymptom.data.local.entity.MedicationEntity
+import com.codedab.medsymptom.data.local.entity.ReminderEntity
+import com.codedab.medsymptom.data.local.entity.SymptomEntity
+import com.codedab.medsymptom.data.local.entity.VitalSignEntity
 import kotlinx.coroutines.flow.Flow
 
 // ── SymptomDao ───────────────────────────────────────────────────────────────
@@ -64,7 +72,10 @@ interface VitalSignDao {
     fun getAllVitalSigns(): Flow<List<VitalSignEntity>>
 
     @Query("SELECT * FROM vital_signs WHERE typeOrdinal = :typeOrdinal ORDER BY recordedAt DESC LIMIT :limit")
-    fun getVitalsByType(typeOrdinal: Int, limit: Int = 30): Flow<List<VitalSignEntity>>
+    fun getVitalsByType(
+        typeOrdinal: Int,
+        limit: Int = 30,
+    ): Flow<List<VitalSignEntity>>
 
     @Query("SELECT * FROM vital_signs WHERE isSynced = 0")
     suspend fun getUnsyncedVitals(): List<VitalSignEntity>

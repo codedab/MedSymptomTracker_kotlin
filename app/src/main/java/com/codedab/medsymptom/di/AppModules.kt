@@ -2,9 +2,19 @@ package com.codedab.medsymptom.di
 
 import android.content.Context
 import androidx.work.WorkManager
-import com.codedab.medsymptom.data.local.dao.*
+import com.codedab.medsymptom.data.local.dao.MedicationDao
+import com.codedab.medsymptom.data.local.dao.ReminderDao
+import com.codedab.medsymptom.data.local.dao.SymptomDao
+import com.codedab.medsymptom.data.local.dao.VitalSignDao
 import com.codedab.medsymptom.data.local.database.MedTrackerDatabase
-import com.codedab.medsymptom.data.repository.*
+import com.codedab.medsymptom.data.repository.MedicationRepository
+import com.codedab.medsymptom.data.repository.MedicationRepositoryImpl
+import com.codedab.medsymptom.data.repository.ReminderRepository
+import com.codedab.medsymptom.data.repository.ReminderRepositoryImpl
+import com.codedab.medsymptom.data.repository.SymptomRepository
+import com.codedab.medsymptom.data.repository.SymptomRepositoryImpl
+import com.codedab.medsymptom.data.repository.VitalSignRepository
+import com.codedab.medsymptom.data.repository.VitalSignRepositoryImpl
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -16,11 +26,11 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
-
     @Provides
     @Singleton
-    fun provideDatabase(@ApplicationContext context: Context): MedTrackerDatabase =
-        MedTrackerDatabase.getInstance(context)
+    fun provideDatabase(
+        @ApplicationContext context: Context,
+    ): MedTrackerDatabase = MedTrackerDatabase.getInstance(context)
 
     @Provides
     fun provideSymptomDao(db: MedTrackerDatabase): SymptomDao = db.symptomDao()
@@ -36,14 +46,14 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideWorkManager(@ApplicationContext context: Context): WorkManager =
-        WorkManager.getInstance(context)
+    fun provideWorkManager(
+        @ApplicationContext context: Context,
+    ): WorkManager = WorkManager.getInstance(context)
 }
 
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
-
     @Binds
     @Singleton
     abstract fun bindSymptomRepository(impl: SymptomRepositoryImpl): SymptomRepository
