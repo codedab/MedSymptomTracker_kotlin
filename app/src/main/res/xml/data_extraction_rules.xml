@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="database" path="med_tracker.db" />
+        <exclude domain="sharedpref" path="med_tracker_prefs.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="database" path="med_tracker.db" />
+    </device-transfer>
+</data-extraction-rules>

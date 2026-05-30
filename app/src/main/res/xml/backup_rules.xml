@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Exclude the encrypted database and key material from backups.
+  The DB is encrypted with a key stored in Android Keystore; restoring
+  the ciphertext without the key would be useless and potentially confusing.
+-->
+<full-backup-content>
+    <exclude domain="database" path="med_tracker.db" />
+    <exclude domain="sharedpref" path="med_tracker_prefs.xml" />
+</full-backup-content>
